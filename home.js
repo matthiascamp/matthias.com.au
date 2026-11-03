@@ -14,7 +14,7 @@ class HomePage {
     this.setupNav();
   }
 
-  // fine grain + top scroll-progress hairline + parallax hero + nav scroll state
+  // top scroll-progress hairline + nav scroll state
   setupChrome() {
     const root = document.querySelector('x-dc') || document.body;
 
@@ -23,7 +23,6 @@ const bar = document.createElement('div');
     root.appendChild(bar);
 
     const nav = document.querySelector('[data-nav-full]');
-    const heroImg = document.querySelector('section img');
 
     // condensed two-bubble state
     const cond = document.querySelector('[data-nav-condensed]');
@@ -80,9 +79,6 @@ const bar = document.createElement('div');
         const docH = Math.max(rect.height, rootEl.scrollHeight || 0, document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
         const max = Math.max(1, docH - window.innerHeight);
         bar.style.transform = 'scaleX(' + Math.min(1, y / max) + ')';
-        if (heroImg && !this.reduce && y < window.innerHeight * 1.2) {
-          heroImg.style.transform = 'scale(1.08) translate3d(0,' + (y * 0.14).toFixed(1) + 'px,0)';
-        }
         const phone = window.innerWidth < 861;
         const past = y > (this._condensed || this._phoneCondensed ? 70 : 130);
         if (!phone) setCondensed(past);
@@ -126,11 +122,6 @@ const bar = document.createElement('div');
     window.addEventListener('resize', onScroll, { passive: true });
     onScroll();
 
-    if (heroImg && !this.reduce) {
-      heroImg.style.transition = 'transform .9s cubic-bezier(.22,.61,.36,1)';
-      heroImg.style.transform = 'scale(1.08)';
-      heroImg.style.willChange = 'transform';
-    }
   }
 
   // pointer-tracked sheen, slow image zoom, staggered reveal
@@ -326,71 +317,3 @@ const bar = document.createElement('div');
 const home = new HomePage();
 home.componentDidMount();
 document.getElementById("contact-form").addEventListener("submit", event => home.submit(event));
-
-// Step through selected work in the same direction as the visible controls.
-(() => {
-  const row = document.querySelector('[data-tilegrid="sites"]');
-  if (!row) return;
-  const cards = [...row.querySelectorAll(':scope > article')];
-  if (cards.length < 2) return;
-  const pauseButton = document.querySelector('[data-work-pause]');
-  const prevButton = document.querySelector('[data-work-prev]');
-  const nextButton = document.querySelector('[data-work-next]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const state = { visible: false, focus: false, hover: false, interacting: false, userPaused: reducedMotion.matches };
-  let timer;
-  let resumeTimer;
-  let autoDirection = 1;
-  const maxScroll = () => Math.max(0, row.scrollWidth - row.clientWidth);
-  const syncArrows = () => {
-    if (prevButton) prevButton.disabled = row.scrollLeft <= 3;
-    if (nextButton) nextButton.disabled = row.scrollLeft >= maxScroll() - 3;
-  };
-  const go = direction => {
-    const current = row.scrollLeft;
-    const end = maxScroll();
-    const offsets = cards.map(card => card.offsetLeft - cards[0].offsetLeft);
-    const target = direction > 0
-      ? Math.min(offsets.find(offset => offset > current + 5) ?? end, end)
-      : Math.max(offsets.filter(offset => offset < current - 5).pop() ?? 0, 0);
-    if (Math.abs(target - current) < 2) return;
-    row.scrollTo({ left: target, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-  };
-  const canRun = () => state.visible && !state.userPaused && !state.focus && !state.hover && !state.interacting && !document.hidden && !reducedMotion.matches && maxScroll() > 5;
-  const schedule = () => {
-    clearInterval(timer);
-    timer = canRun() ? setInterval(() => {
-      if (row.scrollLeft >= maxScroll() - 3) autoDirection = -1;
-      else if (row.scrollLeft <= 3) autoDirection = 1;
-      go(autoDirection);
-    }, 5500) : undefined;
-  };
-  const syncPauseButton = () => {
-    if (!pauseButton) return;
-    pauseButton.dataset.paused = String(state.userPaused);
-    pauseButton.setAttribute('aria-label', state.userPaused ? 'Play automatic scrolling' : 'Pause automatic scrolling');
-  };
-  const interact = () => {
-    state.interacting = true;
-    schedule();
-    clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => { state.interacting = false; schedule(); }, 4000);
-  };
-  prevButton?.addEventListener('click', () => { autoDirection = -1; go(-1); schedule(); });
-  nextButton?.addEventListener('click', () => { autoDirection = 1; go(1); schedule(); });
-  pauseButton?.addEventListener('click', () => { state.userPaused = !state.userPaused; syncPauseButton(); schedule(); });
-  row.addEventListener('scroll', syncArrows, { passive: true });
-  row.addEventListener('mouseenter', () => { state.hover = true; schedule(); });
-  row.addEventListener('mouseleave', () => { state.hover = false; schedule(); });
-  row.addEventListener('focusin', () => { state.focus = true; schedule(); });
-  row.addEventListener('focusout', event => { if (!row.contains(event.relatedTarget)) { state.focus = false; schedule(); } });
-  ['pointerdown', 'touchstart', 'wheel'].forEach(type => row.addEventListener(type, interact, { passive: true }));
-  window.addEventListener('resize', () => { syncArrows(); schedule(); });
-  document.addEventListener('visibilitychange', schedule);
-  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) state.userPaused = true; syncPauseButton(); schedule(); });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => { state.visible = entries[0].isIntersecting; schedule(); }, { threshold: 0.15 }).observe(row);
-  } else { state.visible = true; schedule(); }
-  syncPauseButton();
-  syncArrows();
-})();

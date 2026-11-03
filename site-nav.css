@@ -1,14 +1,14 @@
 /* Shared navigation */
 .site-header { position: fixed; inset: 0 0 auto; z-index: 250; display: flex; flex-direction: column; align-items: center; padding: 14px clamp(16px, 3vw, 44px); pointer-events: none; }
 .site-header * { box-sizing: border-box; }
-.site-header__bar { width: max-content; max-width: 100%; min-height: 56px; display: flex; align-items: center; gap: 6px; padding: 5px 11px 5px 14px; border: 1px solid rgba(255,255,255,.74); border-radius: 999px; background: rgba(239,237,233,.92); box-shadow: 0 12px 36px rgba(5,5,5,.11); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); pointer-events: auto; }
+.site-header__bar { width: max-content; max-width: 100%; min-height: 56px; display: flex; align-items: center; gap: 4px; padding: 5px 8px; border: 1px solid rgba(255,255,255,.74); border-radius: 999px; background: rgba(239,237,233,.92); box-shadow: 0 12px 36px rgba(5,5,5,.11); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); pointer-events: auto; }
 .site-header a { text-decoration: none; }
-.site-header__brand { color: #050505; font-family: Cormorant, 'Cormorant Garamond', Georgia, serif; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -.055em; white-space: nowrap; padding: 0 9px 3px 8px; border-right: 1px solid #c8c4bd; }
-.site-header__links { display: flex; align-items: center; gap: 2px; }
-.site-header__links a { color: #48443f; font: 500 13px 'DM Sans', Arial, sans-serif; letter-spacing: 0; padding: 10px 15px; border-radius: 999px; transition: background .2s, color .2s; white-space: nowrap; }
+.site-header__brand { color: #050505; font-family: Cormorant, 'Cormorant Garamond', Georgia, serif; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -.055em; white-space: nowrap; padding: 0 16px 3px; }
+.site-header__links { display: flex; align-items: center; gap: 4px; }
+.site-header__links a { color: #48443f; font: 500 13px 'DM Sans', Arial, sans-serif; letter-spacing: 0; padding: 10px 16px; border-radius: 999px; transition: background .2s, color .2s; white-space: nowrap; }
 .site-header__links a:hover, .site-header__links a[aria-current="page"] { color: #050505; background: rgba(255,255,255,.8); }
-.site-header__contact { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 17px; border-left: 1px solid #c8c4bd; color: #24221f; background: transparent; font: 500 13px 'DM Sans', Arial, sans-serif; letter-spacing: 0; white-space: nowrap; transition: color .2s; }
-.site-header__contact:hover { color: #7b6551; }
+.site-header__contact { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 999px; color: #48443f; background: transparent; font: 500 13px 'DM Sans', Arial, sans-serif; letter-spacing: 0; white-space: nowrap; transition: background .2s, color .2s; }
+.site-header__contact:hover { color: #050505; background: rgba(255,255,255,.8); }
 .site-header__toggle { display: none; align-items: center; gap: 10px; margin-left: auto; padding: 10px 12px; min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: #050505; font: 500 13px 'DM Sans', Arial, sans-serif; letter-spacing: 0; cursor: pointer; }
 .site-header__toggle-icon { display: grid; gap: 5px; width: 18px; }
 .site-header__toggle-icon::before, .site-header__toggle-icon::after { content: ''; width: 18px; height: 1.5px; background: currentColor; transition: transform .2s; }
@@ -26,5 +26,6 @@
   .site-header__panel a { display: flex; align-items: center; justify-content: space-between; min-height: 49px; padding: 10px 14px; border-radius: 11px; color: #201e1b; font: 600 13px 'DM Sans', Arial, sans-serif; }
   .site-header__panel a:hover { background: #e2dfd9; }
   .site-header__panel a::after { content: '↗'; font-size: 17px; font-weight: 400; }
-  .site-header__panel .site-header__contact { margin-top: 7px; border-left: 0; border-top: 1px solid #c8c4bd; border-radius: 0; justify-content: space-between; }
+  .site-header__panel .site-header__contact { margin-top: 7px; border-radius: 11px; justify-content: space-between; }
+  .site-header__panel .site-header__contact::after { content: none; }
 }

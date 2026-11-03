@@ -112,28 +112,42 @@
 })();
 
 document.querySelectorAll('[data-ts-form]').forEach(form => {
+  // Let the submit handler show a message before invoking native field validation.
+  form.noValidate = true;
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
-    if (form.elements._gotcha.value) return;
     const status = form.querySelector('.ts-form-status');
     const button = form.querySelector('button[type="submit"]');
     const isReview = form.dataset.tsForm === 'review';
+    if (!form.checkValidity()) {
+      status.textContent = 'Please complete the required fields and check your email address.';
+      status.dataset.state = 'error';
+      form.reportValidity();
+      return;
+    }
+    if (form.elements.namedItem('_gotcha')?.value) {
+      status.textContent = 'This form could not be sent. Please email hello@matthias.com.au instead.';
+      status.dataset.state = 'error';
+      return;
+    }
     button.disabled = true;
     status.textContent = 'Sending…';
+    status.dataset.state = 'pending';
     try {
       const response = await fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: new FormData(form)
       });
-      if (!response.ok) throw new Error('Submission failed');
+      if (!response.ok) throw new Error(`Formspree returned HTTP ${response.status}`);
       form.reset();
       status.textContent = isReview
         ? 'Thank you for sharing your experience. Your review has been sent.'
         : 'Thanks for getting in touch. I’ll reply as soon as I can.';
-    } catch {
-      status.textContent = 'Something went wrong. Please email hello@matthias.com.au instead.';
+      status.dataset.state = 'success';
+    } catch (error) {
+      status.textContent = `${error.message || 'Network error'}. Please email hello@matthias.com.au instead.`;
+      status.dataset.state = 'error';
     } finally {
       button.disabled = false;
     }
