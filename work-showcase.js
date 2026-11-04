@@ -17,11 +17,45 @@
   const EMBED_TIMEOUT = 9000;
   const REVEAL_DELAY = 1200;
   const PRELOAD_GAP = 500;
+  const ROTATE_DELAY = 8000;
+  const SWITCH_OUT_MS = 220;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let current = 0;
+  let requested = 0;
   let inView = false;
+  let autoVisible = false;
+  let autoTimer;
+  let navigationId = 0;
   let preloadRunning = false;
   const frameCache = new Map();
+
+  // Keep each screenshot mounted so the laptop and placard can change together.
+  const posters = items.map((li, index) => {
+    if (index === 0) return poster;
+    const image = document.createElement('img');
+    image.className = 'ws-poster';
+    image.src = li.dataset.shot;
+    image.alt = li.dataset.alt;
+    image.decoding = 'async';
+    image.draggable = false;
+    image.setAttribute('aria-hidden', 'true');
+    screen.appendChild(image);
+    return image;
+  });
+
+  async function posterReady(index) {
+    const image = posters[index];
+    if (!image.complete) {
+      await new Promise((resolve) => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+      });
+    }
+    if (image.naturalWidth && image.decode) {
+      try { await image.decode(); } catch { /* The loaded image can still display. */ }
+    }
+  }
 
   // Scale each site's virtual viewport to the laptop screen.
   const previewWidth = () => Number(items[current].dataset.previewWidth) || 1200;
@@ -47,7 +81,8 @@
     const f = document.createElement('iframe');
     f.className = 'ws-frame';
     const width = Number(li.dataset.previewWidth) || 1200;
-    f.style.width = `${width}px`;
+    // Put the iframe's own scrollbar outside the clipped laptop screen.
+    f.style.width = `${width + 24}px`;
     f.style.height = `${width * 0.625}px`;
     f.title = `${li.dataset.name} live preview`;
     f.loading = 'eager';
@@ -105,8 +140,11 @@
   function render() {
     const li = items[current];
     screen.style.setProperty('--screen', li.dataset.screen);
-    poster.src = li.dataset.shot;
-    poster.alt = li.dataset.alt;
+    posters.forEach((image, index) => {
+      const active = index === current;
+      image.classList.toggle('is-current', active);
+      image.setAttribute('aria-hidden', String(!active));
+    });
     setScale();
 
     // Copy the selected site's title and details into the visible placard.
@@ -133,14 +171,37 @@
     }
   }
 
-  function go(i) {
-    current = (i + items.length) % items.length;
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+    if (!autoVisible || document.hidden || reducedMotion.matches || items.length < 2) return;
+    autoTimer = setTimeout(() => go(current + 1), ROTATE_DELAY);
+  }
+
+  async function go(i) {
+    const target = (i + items.length) % items.length;
+    requested = target;
+    const requestId = ++navigationId;
+    clearTimeout(autoTimer);
+    await posterReady(target);
+    if (requestId !== navigationId) return;
+    if (!reducedMotion.matches) {
+      root.classList.add('is-switching');
+      await new Promise((resolve) => setTimeout(resolve, SWITCH_OUT_MS));
+      if (requestId !== navigationId) return;
+    }
+    current = target;
     render();
+    if (!reducedMotion.matches) {
+      requestAnimationFrame(() => {
+        if (requestId === navigationId) root.classList.remove('is-switching');
+      });
+    }
+    scheduleAuto();
   }
 
   // Website controls
-  prevBtn.addEventListener('click', () => go(current - 1));
-  nextBtn.addEventListener('click', () => go(current + 1));
+  prevBtn.addEventListener('click', () => go(requested - 1));
+  nextBtn.addEventListener('click', () => go(requested + 1));
 
   let start = null;
   screen.addEventListener('pointerdown', (e) => {
@@ -152,7 +213,7 @@
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     start = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(current + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(requested + (dx < 0 ? 1 : -1));
   });
   screen.addEventListener('pointercancel', () => { start = null; });
 
@@ -162,6 +223,15 @@
     showFrames();
     if (inView) preloadFrames();
   }, { rootMargin: '300px 0px' }).observe(root);
+
+  // Rotate only while the showcase is actually visible.
+  new IntersectionObserver((entries) => {
+    autoVisible = entries.some((entry) => entry.isIntersecting);
+    scheduleAuto();
+  }, { threshold: 0.3 }).observe(root);
+
+  document.addEventListener('visibilitychange', scheduleAuto);
+  reducedMotion.addEventListener('change', scheduleAuto);
 
   desktopQuery.addEventListener('change', () => { showFrames(); preloadFrames(); });
 
