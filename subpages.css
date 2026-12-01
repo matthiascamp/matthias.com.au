@@ -336,6 +336,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .pg-hero-grid > * { min-width: 0; }
 .pg-hero-grid--center { align-items: center; }
+.pg-hero-grid--single { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
 
 @media (max-width: 900px) {
   .pg-hero-grid { grid-template-columns: 1fr; }
